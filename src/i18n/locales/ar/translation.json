@@ -312,6 +312,12 @@
           "requirements": "يتطلب جهاز Mac بمعالج Apple Silicon يعمل بنظام macOS Tahoe (26.0) أو أحدث. يجب تمكين Apple Intelligence في إعدادات النظام.",
           "unavailable": "Apple Intelligence غير متاح على هذا الجهاز. يتطلب جهاز Mac بمعالج Apple Silicon يعمل بنظام macOS Tahoe (26.0) أو أحدث مع تمكين Apple Intelligence في إعدادات النظام."
         },
+        "claudeCode": {
+          "title": "Claude Code",
+          "description": "Uses the Claude Code CLI for post-processing. Authenticates via your Claude Max plan — no API key needed. Custom vocabulary words are automatically included in the prompt.",
+          "modelDescription": "Select the Claude model to use. Common options: sonnet, opus, haiku.",
+          "unavailable": "Claude Code CLI not found. Install it with: npm install -g @anthropic-ai/claude-code — then run 'claude login' to authenticate with your Claude plan."
+        },
         "baseUrl": {
           "title": "URL الأساسي",
           "description": "URL الأساسي لـ API للمزود المختار. يمكن تعديل المزود المخصص فقط.",

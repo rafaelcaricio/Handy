@@ -334,6 +334,12 @@
           "requirements": "需要运行 macOS Tahoe（26.0）或更高版本的 Apple Silicon Mac。必须在系统设置中启用 Apple Intelligence。",
           "unavailable": "Apple Intelligence 在此设备上不可用。需要运行 macOS Tahoe（26.0）或更高版本的 Apple Silicon Mac，并在系统设置中启用 Apple Intelligence。"
         },
+        "claudeCode": {
+          "title": "Claude Code",
+          "description": "Uses the Claude Code CLI for post-processing. Authenticates via your Claude Max plan — no API key needed. Custom vocabulary words are automatically included in the prompt.",
+          "modelDescription": "Select the Claude model to use. Common options: sonnet, opus, haiku.",
+          "unavailable": "Claude Code CLI not found. Install it with: npm install -g @anthropic-ai/claude-code — then run 'claude login' to authenticate with your Claude plan."
+        },
         "baseUrl": {
           "title": "基础 URL",
           "description": "所选提供商的 API 基础 URL。仅自定义提供商可编辑。",

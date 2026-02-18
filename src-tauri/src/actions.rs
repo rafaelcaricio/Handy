@@ -4,7 +4,9 @@ use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, S
 use crate::managers::audio::AudioRecordingManager;
 use crate::managers::history::HistoryManager;
 use crate::managers::transcription::TranscriptionManager;
-use crate::settings::{get_settings, AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
+use crate::settings::{
+    get_settings, AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID, CLAUDE_CODE_PROVIDER_ID,
+};
 use crate::shortcut;
 use crate::tray::{change_tray_icon, TrayIconState};
 use crate::utils::{
@@ -111,6 +113,35 @@ async fn post_process_transcription(settings: &AppSettings, transcription: &str)
         "Starting LLM post-processing with provider '{}' (model: {})",
         provider.id, model
     );
+
+    // Handle Claude Code provider separately (uses local CLI, no API key)
+    if provider.id == CLAUDE_CODE_PROVIDER_ID {
+        return match crate::claude_code_client::post_process_transcription(
+            transcription,
+            &settings.custom_words,
+            &prompt,
+            &model,
+        )
+        .await
+        {
+            Ok(Some(result)) => {
+                let result = strip_invisible_chars(&result);
+                debug!(
+                    "Claude Code post-processing succeeded. Output length: {} chars",
+                    result.len()
+                );
+                Some(result)
+            }
+            Ok(None) => {
+                debug!("Claude Code returned empty response");
+                None
+            }
+            Err(e) => {
+                error!("Claude Code post-processing failed: {}", e);
+                None
+            }
+        };
+    }
 
     let api_key = settings
         .post_process_api_keys

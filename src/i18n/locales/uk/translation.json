@@ -334,6 +334,12 @@
           "requirements": "Потрібен Mac з Apple Silicon під управлінням macOS Tahoe (26.0) або новіше. Apple Intelligence має бути увімкнений у Системних налаштуваннях.",
           "unavailable": "Apple Intelligence недоступний на цьому пристрої. Потрібен Mac з Apple Silicon під управлінням macOS Tahoe (26.0) або новіше з увімкненим Apple Intelligence в Системних налаштуваннях."
         },
+        "claudeCode": {
+          "title": "Claude Code",
+          "description": "Uses the Claude Code CLI for post-processing. Authenticates via your Claude Max plan — no API key needed. Custom vocabulary words are automatically included in the prompt.",
+          "modelDescription": "Select the Claude model to use. Common options: sonnet, opus, haiku.",
+          "unavailable": "Claude Code CLI not found. Install it with: npm install -g @anthropic-ai/claude-code — then run 'claude login' to authenticate with your Claude plan."
+        },
         "baseUrl": {
           "title": "Базова URL-адреса",
           "description": "Базова URL-адреса API для обраного провайдера. Лише власний провайдер можна редагувати.",

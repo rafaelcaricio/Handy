@@ -22,7 +22,7 @@ use tauri_plugin_autostart::ManagerExt;
 use crate::settings::{
     self, get_settings, AutoSubmitKey, ClipboardHandling, KeyboardImplementation, LLMPrompt,
     OverlayPosition, PasteMethod, ShortcutBinding, SoundTheme, TypingTool,
-    APPLE_INTELLIGENCE_DEFAULT_MODEL_ID, APPLE_INTELLIGENCE_PROVIDER_ID,
+    APPLE_INTELLIGENCE_DEFAULT_MODEL_ID, APPLE_INTELLIGENCE_PROVIDER_ID, CLAUDE_CODE_PROVIDER_ID,
 };
 use crate::tray;
 
@@ -974,6 +974,20 @@ pub async fn fetch_post_process_models(
         {
             return Err("Apple Intelligence is only available on Apple silicon Macs running macOS 15 or later.".to_string());
         }
+    }
+
+    if provider.id == CLAUDE_CODE_PROVIDER_ID {
+        if !crate::claude_code_client::is_claude_code_available().await {
+            return Err(
+                "Claude Code CLI not found. Install it with: npm install -g @anthropic-ai/claude-code"
+                    .to_string(),
+            );
+        }
+        return Ok(vec![
+            "sonnet".to_string(),
+            "opus".to_string(),
+            "haiku".to_string(),
+        ]);
     }
 
     // Get API key

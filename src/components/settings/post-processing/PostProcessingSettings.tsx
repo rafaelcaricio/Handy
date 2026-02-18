@@ -50,6 +50,49 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             {t("settings.postProcessing.api.appleIntelligence.unavailable")}
           </Alert>
         ) : null
+      ) : state.isClaudeCodeProvider ? (
+        <>
+          {state.claudeCodeUnavailable ? (
+            <Alert variant="error" contained>
+              {t("settings.postProcessing.api.claudeCode.unavailable")}
+            </Alert>
+          ) : (
+            <Alert variant="info" contained>
+              {t("settings.postProcessing.api.claudeCode.description")}
+            </Alert>
+          )}
+          <SettingContainer
+            title={t("settings.postProcessing.api.model.title")}
+            description={t(
+              "settings.postProcessing.api.claudeCode.modelDescription",
+            )}
+            descriptionMode="tooltip"
+            layout="stacked"
+            grouped={true}
+          >
+            <div className="flex items-center gap-2">
+              <ModelSelect
+                value={state.model}
+                options={state.modelOptions}
+                disabled={state.isModelUpdating}
+                isLoading={state.isFetchingModels}
+                placeholder={
+                  state.modelOptions.length > 0
+                    ? t(
+                        "settings.postProcessing.api.model.placeholderWithOptions",
+                      )
+                    : t(
+                        "settings.postProcessing.api.model.placeholderNoOptions",
+                      )
+                }
+                onSelect={state.handleModelSelect}
+                onCreate={state.handleModelCreate}
+                onBlur={() => {}}
+                className="flex-1 min-w-[380px]"
+              />
+            </div>
+          </SettingContainer>
+        </>
       ) : (
         <>
           {state.selectedProvider?.id === "custom" && (
@@ -96,7 +139,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         </>
       )}
 
-      {!state.isAppleProvider && (
+      {!state.isAppleProvider && !state.isClaudeCodeProvider && (
         <SettingContainer
           title={t("settings.postProcessing.api.model.title")}
           description={

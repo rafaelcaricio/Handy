@@ -131,6 +131,14 @@ pub fn check_apple_intelligence_available() -> bool {
     }
 }
 
+/// Check if the Claude Code CLI is installed and available on the system PATH.
+/// Called by the frontend when the user selects the Claude Code provider.
+#[specta::specta]
+#[tauri::command]
+pub async fn check_claude_code_available() -> bool {
+    crate::claude_code_client::is_claude_code_available().await
+}
+
 /// Try to initialize Enigo (keyboard/mouse simulation).
 /// On macOS, this will return an error if accessibility permissions are not granted.
 #[specta::specta]
