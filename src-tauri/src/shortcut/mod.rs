@@ -22,7 +22,7 @@ use tauri_plugin_autostart::ManagerExt;
 use crate::settings::{
     self, get_settings, AutoSubmitKey, ClipboardHandling, KeyboardImplementation, LLMPrompt,
     OverlayPosition, PasteMethod, ShortcutBinding, SoundTheme, TypingTool,
-    APPLE_INTELLIGENCE_DEFAULT_MODEL_ID, APPLE_INTELLIGENCE_PROVIDER_ID,
+    APPLE_INTELLIGENCE_DEFAULT_MODEL_ID, APPLE_INTELLIGENCE_PROVIDER_ID, CLAUDE_CODE_PROVIDER_ID,
 };
 use crate::tray;
 
@@ -281,14 +281,12 @@ pub fn change_keyboard_implementation_setting(
     settings::write_settings(&app, settings);
 
     // Initialize new implementation if needed (HandyKeys needs state)
-    if new_impl == KeyboardImplementation::HandyKeys {
-        if initialize_handy_keys_with_rollback(&app)? {
-            // Shortcuts already registered during init
-            return Ok(ImplementationChangeResult {
-                success: true,
-                reset_bindings: vec![],
-            });
-        }
+    if new_impl == KeyboardImplementation::HandyKeys && initialize_handy_keys_with_rollback(&app)? {
+        // Shortcuts already registered during init
+        return Ok(ImplementationChangeResult {
+            success: true,
+            reset_bindings: vec![],
+        });
     }
 
     // Register all shortcuts with new implementation, resetting invalid ones
@@ -879,6 +877,7 @@ pub fn add_post_process_prompt(
     app: AppHandle,
     name: String,
     prompt: String,
+    user_message: String,
 ) -> Result<LLMPrompt, String> {
     let mut settings = settings::get_settings(&app);
 
@@ -889,6 +888,7 @@ pub fn add_post_process_prompt(
         id: id.clone(),
         name,
         prompt,
+        user_message,
     };
 
     settings.post_process_prompts.push(new_prompt.clone());
@@ -904,6 +904,7 @@ pub fn update_post_process_prompt(
     id: String,
     name: String,
     prompt: String,
+    user_message: String,
 ) -> Result<(), String> {
     let mut settings = settings::get_settings(&app);
 
@@ -914,6 +915,7 @@ pub fn update_post_process_prompt(
     {
         existing_prompt.name = name;
         existing_prompt.prompt = prompt;
+        existing_prompt.user_message = user_message;
         settings::write_settings(&app, settings);
         Ok(())
     } else {
@@ -951,6 +953,15 @@ pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), Stri
 
 #[tauri::command]
 #[specta::specta]
+pub fn change_claude_code_max_turns_setting(app: AppHandle, max_turns: u32) -> Result<(), String> {
+    let mut settings = settings::get_settings(&app);
+    settings.claude_code_max_turns = max_turns.clamp(1, 10);
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn fetch_post_process_models(
     app: AppHandle,
     provider_id: String,
@@ -974,6 +985,20 @@ pub async fn fetch_post_process_models(
         {
             return Err("Apple Intelligence is only available on Apple silicon Macs running macOS 15 or later.".to_string());
         }
+    }
+
+    if provider.id == CLAUDE_CODE_PROVIDER_ID {
+        if !crate::claude_code_client::is_claude_code_available().await {
+            return Err(
+                "Claude Code CLI not found. Install it with: npm install -g @anthropic-ai/claude-code"
+                    .to_string(),
+            );
+        }
+        return Ok(vec![
+            "sonnet".to_string(),
+            "opus".to_string(),
+            "haiku".to_string(),
+        ]);
     }
 
     // Get API key

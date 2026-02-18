@@ -334,6 +334,12 @@
           "requirements": "Yêu cầu Mac Apple Silicon chạy macOS Tahoe (26.0) trở lên. Apple Intelligence phải được bật trong Cài đặt Hệ thống.",
           "unavailable": "Apple Intelligence không khả dụng trên thiết bị này. Yêu cầu Mac Apple Silicon chạy macOS Tahoe (26.0) trở lên với Apple Intelligence được bật trong Cài đặt Hệ thống."
         },
+        "claudeCode": {
+          "title": "Claude Code",
+          "description": "Uses the Claude Code CLI for post-processing. Authenticates via your Claude Max plan — no API key needed. Custom vocabulary words are automatically included in the prompt.",
+          "modelDescription": "Select the Claude model to use. Common options: sonnet, opus, haiku.",
+          "unavailable": "Claude Code CLI not found. Install it with: npm install -g @anthropic-ai/claude-code — then run 'claude login' to authenticate with your Claude plan."
+        },
         "baseUrl": {
           "title": "URL cơ sở",
           "description": "URL cơ sở API cho nhà cung cấp đã chọn. Chỉ có thể chỉnh sửa nhà cung cấp tùy chỉnh.",

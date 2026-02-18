@@ -8,6 +8,7 @@ use tauri_plugin_store::StoreExt;
 
 pub const APPLE_INTELLIGENCE_PROVIDER_ID: &str = "apple_intelligence";
 pub const APPLE_INTELLIGENCE_DEFAULT_MODEL_ID: &str = "Apple Intelligence";
+pub const CLAUDE_CODE_PROVIDER_ID: &str = "claude_code";
 
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
@@ -90,6 +91,8 @@ pub struct LLMPrompt {
     pub id: String,
     pub name: String,
     pub prompt: String,
+    #[serde(default)]
+    pub user_message: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Type)]
@@ -342,6 +345,8 @@ pub struct AppSettings {
     pub post_process_prompts: Vec<LLMPrompt>,
     #[serde(default)]
     pub post_process_selected_prompt_id: Option<String>,
+    #[serde(default = "default_claude_code_max_turns")]
+    pub claude_code_max_turns: u32,
     #[serde(default)]
     pub mute_while_recording: bool,
     #[serde(default)]
@@ -509,6 +514,16 @@ fn default_post_process_providers() -> Vec<PostProcessProvider> {
         });
     }
 
+    // Claude Code CLI provider (uses local Claude Code installation with Max plan auth)
+    providers.push(PostProcessProvider {
+        id: CLAUDE_CODE_PROVIDER_ID.to_string(),
+        label: "Claude Code".to_string(),
+        base_url: "claude-code://local".to_string(),
+        allow_base_url_edit: false,
+        models_endpoint: None,
+        supports_structured_output: false,
+    });
+
     // Custom provider always comes last
     providers.push(PostProcessProvider {
         id: "custom".to_string(),
@@ -534,6 +549,9 @@ fn default_model_for_provider(provider_id: &str) -> String {
     if provider_id == APPLE_INTELLIGENCE_PROVIDER_ID {
         return APPLE_INTELLIGENCE_DEFAULT_MODEL_ID.to_string();
     }
+    if provider_id == CLAUDE_CODE_PROVIDER_ID {
+        return "sonnet".to_string();
+    }
     String::new()
 }
 
@@ -552,8 +570,13 @@ fn default_post_process_prompts() -> Vec<LLMPrompt> {
     vec![LLMPrompt {
         id: "default_improve_transcriptions".to_string(),
         name: "Improve Transcriptions".to_string(),
-        prompt: "Clean this transcript:\n1. Fix spelling, capitalization, and punctuation errors\n2. Convert number words to digits (twenty-five → 25, ten percent → 10%, five dollars → $5)\n3. Replace spoken punctuation with symbols (period → ., comma → ,, question mark → ?)\n4. Remove filler words (um, uh, like as filler)\n5. Keep the language in the original version (if it was french, keep it in french for example)\n\nPreserve exact meaning and word order. Do not paraphrase or reorder content.\n\nReturn only the cleaned transcript.\n\nTranscript:\n${output}".to_string(),
+        prompt: "Clean this transcript by:\n1. Fix spelling, capitalization, and punctuation errors\n2. Convert number words to digits (twenty-five → 25, ten percent → 10%, five dollars → $5)\n3. Replace spoken punctuation with symbols (period → ., comma → ,, question mark → ?)\n4. Remove filler words (um, uh, like as filler)\n5. Keep the language in the original version (if it was french, keep it in french for example)\n\nPreserve exact meaning and word order. Do not paraphrase or reorder content.\n\nReturn only the cleaned transcript.".to_string(),
+        user_message: "${output}".to_string(),
     }]
+}
+
+fn default_claude_code_max_turns() -> u32 {
+    1
 }
 
 fn default_typing_tool() -> TypingTool {
@@ -705,6 +728,7 @@ pub fn get_default_settings() -> AppSettings {
         post_process_models: default_post_process_models(),
         post_process_prompts: default_post_process_prompts(),
         post_process_selected_prompt_id: None,
+        claude_code_max_turns: default_claude_code_max_turns(),
         mute_while_recording: false,
         append_trailing_space: false,
         app_language: default_app_language(),

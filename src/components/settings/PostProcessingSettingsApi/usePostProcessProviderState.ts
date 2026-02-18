@@ -10,7 +10,9 @@ type PostProcessProviderState = {
   selectedProvider: PostProcessProvider | undefined;
   isCustomProvider: boolean;
   isAppleProvider: boolean;
+  isClaudeCodeProvider: boolean;
   appleIntelligenceUnavailable: boolean;
+  claudeCodeUnavailable: boolean;
   baseUrl: string;
   handleBaseUrlChange: (value: string) => void;
   isBaseUrlUpdating: boolean;
@@ -29,6 +31,7 @@ type PostProcessProviderState = {
 };
 
 const APPLE_PROVIDER_ID = "apple_intelligence";
+const CLAUDE_CODE_PROVIDER_ID = "claude_code";
 
 export const usePostProcessProviderState = (): PostProcessProviderState => {
   const {
@@ -57,8 +60,10 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   }, [providers, selectedProviderId]);
 
   const isAppleProvider = selectedProvider?.id === APPLE_PROVIDER_ID;
+  const isClaudeCodeProvider = selectedProvider?.id === CLAUDE_CODE_PROVIDER_ID;
   const [appleIntelligenceUnavailable, setAppleIntelligenceUnavailable] =
     useState(false);
+  const [claudeCodeUnavailable, setClaudeCodeUnavailable] = useState(false);
 
   // Use settings directly as single source of truth
   const baseUrl = selectedProvider?.base_url ?? "";
@@ -74,8 +79,9 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
 
   const handleProviderSelect = useCallback(
     async (providerId: string) => {
-      // Clear error state on any selection attempt (allows dismissing the error)
+      // Clear error states on any selection attempt (allows dismissing the error)
       setAppleIntelligenceUnavailable(false);
+      setClaudeCodeUnavailable(false);
 
       if (providerId === selectedProviderId) return;
 
@@ -84,8 +90,14 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         const available = await commands.checkAppleIntelligenceAvailable();
         if (!available) {
           setAppleIntelligenceUnavailable(true);
-          // Don't return - still set the provider so dropdown shows the selection
-          // The backend gracefully handles unavailable Apple Intelligence
+        }
+      }
+
+      // Check Claude Code CLI availability before selecting
+      if (providerId === CLAUDE_CODE_PROVIDER_ID) {
+        const available = await commands.checkClaudeCodeAvailable();
+        if (!available) {
+          setClaudeCodeUnavailable(true);
         }
       }
 
@@ -142,9 +154,14 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   );
 
   const handleRefreshModels = useCallback(() => {
-    if (isAppleProvider) return;
+    if (isAppleProvider || isClaudeCodeProvider) return;
     void fetchPostProcessModels(selectedProviderId);
-  }, [fetchPostProcessModels, isAppleProvider, selectedProviderId]);
+  }, [
+    fetchPostProcessModels,
+    isAppleProvider,
+    isClaudeCodeProvider,
+    selectedProviderId,
+  ]);
 
   const availableModelsRaw = postProcessModelOptions[selectedProviderId] || [];
 
@@ -193,7 +210,9 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     selectedProvider,
     isCustomProvider,
     isAppleProvider,
+    isClaudeCodeProvider,
     appleIntelligenceUnavailable,
+    claudeCodeUnavailable,
     baseUrl,
     handleBaseUrlChange,
     isBaseUrlUpdating,

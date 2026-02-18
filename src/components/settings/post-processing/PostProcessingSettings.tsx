@@ -22,6 +22,42 @@ import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePos
 import { ShortcutInput } from "../ShortcutInput";
 import { useSettings } from "../../../hooks/useSettings";
 
+const ClaudeCodeMaxTurns: React.FC = () => {
+  const { t } = useTranslation();
+  const { getSetting, updateSetting, isUpdating } = useSettings();
+  const maxTurns = getSetting("claude_code_max_turns") || 1;
+
+  const handleChange = (value: string) => {
+    const numValue = parseInt(value, 10);
+    if (!isNaN(numValue) && numValue >= 1 && numValue <= 10) {
+      updateSetting("claude_code_max_turns", numValue);
+    }
+  };
+
+  return (
+    <SettingContainer
+      title={t("settings.postProcessing.api.claudeCode.maxTurns.title")}
+      description={t(
+        "settings.postProcessing.api.claudeCode.maxTurns.description",
+      )}
+      descriptionMode="tooltip"
+      layout="horizontal"
+      grouped={true}
+    >
+      <Input
+        type="number"
+        value={maxTurns.toString()}
+        onChange={(e) => handleChange(e.target.value)}
+        disabled={isUpdating("claude_code_max_turns")}
+        variant="compact"
+        className="w-20"
+        min={1}
+        max={10}
+      />
+    </SettingContainer>
+  );
+};
+
 const PostProcessingSettingsApiComponent: React.FC = () => {
   const { t } = useTranslation();
   const state = usePostProcessProviderState();
@@ -50,6 +86,50 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             {t("settings.postProcessing.api.appleIntelligence.unavailable")}
           </Alert>
         ) : null
+      ) : state.isClaudeCodeProvider ? (
+        <>
+          {state.claudeCodeUnavailable ? (
+            <Alert variant="error" contained>
+              {t("settings.postProcessing.api.claudeCode.unavailable")}
+            </Alert>
+          ) : (
+            <Alert variant="info" contained>
+              {t("settings.postProcessing.api.claudeCode.description")}
+            </Alert>
+          )}
+          <SettingContainer
+            title={t("settings.postProcessing.api.model.title")}
+            description={t(
+              "settings.postProcessing.api.claudeCode.modelDescription",
+            )}
+            descriptionMode="tooltip"
+            layout="stacked"
+            grouped={true}
+          >
+            <div className="flex items-center gap-2">
+              <ModelSelect
+                value={state.model}
+                options={state.modelOptions}
+                disabled={state.isModelUpdating}
+                isLoading={state.isFetchingModels}
+                placeholder={
+                  state.modelOptions.length > 0
+                    ? t(
+                        "settings.postProcessing.api.model.placeholderWithOptions",
+                      )
+                    : t(
+                        "settings.postProcessing.api.model.placeholderNoOptions",
+                      )
+                }
+                onSelect={state.handleModelSelect}
+                onCreate={state.handleModelCreate}
+                onBlur={() => {}}
+                className="flex-1 min-w-[380px]"
+              />
+            </div>
+          </SettingContainer>
+          <ClaudeCodeMaxTurns />
+        </>
       ) : (
         <>
           {state.selectedProvider?.id === "custom" && (
@@ -96,7 +176,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         </>
       )}
 
-      {!state.isAppleProvider && (
+      {!state.isAppleProvider && !state.isClaudeCodeProvider && (
         <SettingContainer
           title={t("settings.postProcessing.api.model.title")}
           description={
@@ -150,6 +230,7 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftText, setDraftText] = useState("");
+  const [draftUserMessage, setDraftUserMessage] = useState("");
 
   const prompts = getSetting("post_process_prompts") || [];
   const selectedPromptId = getSetting("post_process_selected_prompt_id") || "";
@@ -162,15 +243,18 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
     if (selectedPrompt) {
       setDraftName(selectedPrompt.name);
       setDraftText(selectedPrompt.prompt);
+      setDraftUserMessage(selectedPrompt.user_message || "");
     } else {
       setDraftName("");
       setDraftText("");
+      setDraftUserMessage("");
     }
   }, [
     isCreating,
     selectedPromptId,
     selectedPrompt?.name,
     selectedPrompt?.prompt,
+    selectedPrompt?.user_message,
   ]);
 
   const handlePromptSelect = (promptId: string | null) => {
@@ -186,6 +270,7 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
       const result = await commands.addPostProcessPrompt(
         draftName.trim(),
         draftText.trim(),
+        draftUserMessage.trim(),
       );
       if (result.status === "ok") {
         await refreshSettings();
@@ -205,6 +290,7 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
         selectedPromptId,
         draftName.trim(),
         draftText.trim(),
+        draftUserMessage.trim(),
       );
       await refreshSettings();
     } catch (error) {
@@ -229,9 +315,11 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
     if (selectedPrompt) {
       setDraftName(selectedPrompt.name);
       setDraftText(selectedPrompt.prompt);
+      setDraftUserMessage(selectedPrompt.user_message || "");
     } else {
       setDraftName("");
       setDraftText("");
+      setDraftUserMessage("");
     }
   };
 
@@ -239,13 +327,15 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
     setIsCreating(true);
     setDraftName("");
     setDraftText("");
+    setDraftUserMessage("");
   };
 
   const hasPrompts = prompts.length > 0;
   const isDirty =
     !!selectedPrompt &&
     (draftName.trim() !== selectedPrompt.name ||
-      draftText.trim() !== selectedPrompt.prompt.trim());
+      draftText.trim() !== selectedPrompt.prompt.trim() ||
+      draftUserMessage.trim() !== (selectedPrompt.user_message || "").trim());
 
   return (
     <SettingContainer
@@ -314,10 +404,23 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
                   "settings.postProcessing.prompts.promptInstructionsPlaceholder",
                 )}
               />
+            </div>
+
+            <div className="space-y-2 flex flex-col">
+              <label className="text-sm font-semibold">
+                {t("settings.postProcessing.prompts.userMessageLabel")}
+              </label>
+              <Textarea
+                value={draftUserMessage}
+                onChange={(e) => setDraftUserMessage(e.target.value)}
+                placeholder={t(
+                  "settings.postProcessing.prompts.userMessagePlaceholder",
+                )}
+              />
               <p
                 className="text-xs text-mid-gray/70"
                 dangerouslySetInnerHTML={{
-                  __html: t("settings.postProcessing.prompts.promptTip"),
+                  __html: t("settings.postProcessing.prompts.userMessageTip"),
                 }}
               />
             </div>
@@ -381,10 +484,23 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
                   "settings.postProcessing.prompts.promptInstructionsPlaceholder",
                 )}
               />
+            </div>
+
+            <div className="space-y-2 flex flex-col">
+              <label className="text-sm font-semibold">
+                {t("settings.postProcessing.prompts.userMessageLabel")}
+              </label>
+              <Textarea
+                value={draftUserMessage}
+                onChange={(e) => setDraftUserMessage(e.target.value)}
+                placeholder={t(
+                  "settings.postProcessing.prompts.userMessagePlaceholder",
+                )}
+              />
               <p
                 className="text-xs text-mid-gray/70"
                 dangerouslySetInnerHTML={{
-                  __html: t("settings.postProcessing.prompts.promptTip"),
+                  __html: t("settings.postProcessing.prompts.userMessageTip"),
                 }}
               />
             </div>
